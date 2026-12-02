@@ -135,7 +135,7 @@
     "glob": "^10.0.0",
     "js-yaml": "^4.3.2",
     "@babel/core": "^7.29.7",
-    "http-proxy-middleware": "^2.0.10",
+    "http-proxy-middleware": "^2.0.12",
     "adm-zip": "^0.6.1",
     "webpack": "^5.105.0",
     "diff": "^4.0.4",
