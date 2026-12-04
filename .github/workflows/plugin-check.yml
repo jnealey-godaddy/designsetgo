@@ -52,45 +52,67 @@ jobs:
             sleep 2
           done
 
+      - name: Install Plugin Check
+        run: npx @wordpress/env run cli -- wp plugin install plugin-check --activate --force
+
       - name: Run Plugin Check
         id: pcp
+        # Plugin Check peaks at ~450M on this plugin, which exhausts the 256M
+        # limit it otherwise runs under (WordPress's default
+        # WP_MAX_MEMORY_LIMIT; PHP's CLI default is 128M). `wp` in the wp-env
+        # cli container is the bare WP-CLI phar (no bash launcher), so
+        # WP_CLI_PHP_ARGS is ignored there; invoke it through `php -d` instead.
+        #
+        # stdout (the strict-json results) and stderr (wp-env/PHP messages) are
+        # captured separately, and the exit code is kept: a crash or fatal error
+        # must fail the job, never be reported as "Passed".
         run: |
-          npx @wordpress/env run cli -- wp plugin install plugin-check --activate --force
+          mkdir -p plugin-check-results
           set +e
-          RESULTS=$(npx @wordpress/env run cli -- wp plugin check designsetgo --format=table --fields=code,type,message,file,line --exclude-directories=tests,bin,scripts,src,.github,.claude,.idea,docs,assets,.husky,node_modules --exclude-files=phpstan-constants.php,phpstan.neon,phpcs.xml.dist,composer.json,composer.lock,package.json,package-lock.json,webpack.config.js,playwright.config.js --ignore-codes=hidden_files,application_detected,unexpected_markdown_file 2>&1)
+          npx @wordpress/env run cli -- \
+            php -d memory_limit=1G /usr/local/bin/wp plugin check designsetgo \
+            --format=strict-json \
+            --fields=code,type,message,file,line \
+            --exclude-directories=tests,bin,scripts,src,.github,.claude,.idea,docs,assets,.husky,node_modules \
+            --exclude-files=phpstan-constants.php,phpstan.neon,phpcs.xml.dist,composer.json,composer.lock,package.json,package-lock.json,webpack.config.js,playwright.config.js \
+            --ignore-codes=hidden_files,application_detected,unexpected_markdown_file \
+            > plugin-check-results/stdout.txt 2> plugin-check-results/stderr.txt
           PCP_EXIT=$?
           set -e
 
-          echo "${RESULTS}"
+          echo "::group::wp plugin check stdout (exit code ${PCP_EXIT})"
+          cat plugin-check-results/stdout.txt
+          echo "::endgroup::"
+          echo "::group::wp plugin check stderr"
+          cat plugin-check-results/stderr.txt
+          echo "::endgroup::"
 
-          ERROR_COUNT=0
-          if echo "${RESULTS}" | grep -q $'\tERROR\t'; then
-            ERROR_COUNT=$(echo "${RESULTS}" | grep -c $'\tERROR\t')
-          fi
+          set +e
+          bash .github/scripts/plugin-check-report.sh "${PCP_EXIT}" \
+            plugin-check-results/stdout.txt \
+            plugin-check-results/stderr.txt \
+            plugin-check-results/report.md
+          REPORT_EXIT=$?
+          set -e
 
-          mkdir -p plugin-check-results
-          {
-            echo "## Plugin Check Results"
-            echo ""
-            if [ "${ERROR_COUNT}" -gt 0 ]; then
-              echo "**Status: Failed** (${ERROR_COUNT} error(s))"
-            else
-              echo "**Status: Passed**"
-            fi
-            echo ""
-            echo "<details>"
-            echo "<summary>Full report (click to expand)</summary>"
-            echo ""
-            echo '```'
-            echo "${RESULTS}"
-            echo '```'
-            echo ""
-            echo "</details>"
-          } > plugin-check-results/report.md
+          cat plugin-check-results/report.md >> "${GITHUB_STEP_SUMMARY}"
+          exit "${REPORT_EXIT}"
 
-          if [ "${ERROR_COUNT}" -gt 0 ]; then
-            echo "::error::Plugin Check found ${ERROR_COUNT} error(s)"
-            exit 1
+      - name: Write fallback report
+        # If the job failed before Plugin Check produced a report (build or
+        # wp-env failure), say so in the PR comment rather than leaving an
+        # earlier run's result in place.
+        if: always() && github.event_name == 'pull_request'
+        run: |
+          if [ ! -f plugin-check-results/report.md ]; then
+            mkdir -p plugin-check-results
+            {
+              echo "## Plugin Check Results"
+              echo ""
+              echo "**Status: Failed** — the job failed before Plugin Check could run."
+              echo ""
+              echo "[Workflow run](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})"
+            } > plugin-check-results/report.md
           fi
 
       - name: Post results to PR
