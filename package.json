@@ -44,6 +44,7 @@
     "test:e2e:report": "playwright show-report",
     "test:unit": "wp-scripts test-unit-js",
     "test:php": "composer run-script test",
+    "fixtures:update": "wp-env run tests-cli --env-cwd=wp-content/plugins/designsetgo env DSGO_UPDATE_FIXTURES=1 vendor/bin/phpunit --filter \"Abilities_(Attribute_Matrix|Generated_Markup)_Fixture_Test::test_fixture_matches_generated_markup\"",
     "test:install": "playwright install --with-deps",
     "wp-env": "wp-env",
     "wp-env:start": "wp-env start",

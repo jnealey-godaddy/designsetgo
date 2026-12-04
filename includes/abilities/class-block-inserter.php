@@ -465,6 +465,27 @@ class Block_Inserter {
 	}
 
 	/**
+	 * Whether the attributes carry a border colour save() would class.
+	 *
+	 * Mirrors getBorderClasses() in @wordpress/block-editor: `has-border-color`
+	 * is added for a truthy `borderColor` preset or `style.border.color`, and an
+	 * empty string counts as unset.
+	 *
+	 * @param array<string, mixed> $attributes Block attributes.
+	 * @return bool
+	 */
+	private static function has_border_color_value( array $attributes ): bool {
+		$preset = $attributes['borderColor'] ?? null;
+		if ( is_string( $preset ) && '' !== $preset ) {
+			return true;
+		}
+
+		$custom = $attributes['style']['border']['color'] ?? null;
+
+		return is_string( $custom ) && '' !== $custom;
+	}
+
+	/**
 	 * Merge WordPress block-support classes and styles into generated markup.
 	 *
 	 * The wrapper generators only ever handled the `style` attribute object, so
@@ -578,6 +599,24 @@ class Block_Inserter {
 				}
 			)
 		);
+
+		// `has-border-color` follows save(), not whatever core reports.
+		//
+		// Core's border support reads its preset slug from the `borderColor`
+		// attribute. Card declares its own `borderColor` (a raw colour, default
+		// ''), and apply_block_supports() fills that default in. Before
+		// WordPress 7.3, wp_apply_border_support() treated the mere presence of
+		// the key as a preset, turned '' into `var:preset|color|` and emitted
+		// `has-border-color` for every card, border or not. save() never did:
+		// getBorderClasses() only adds it for a truthy `borderColor` or
+		// `style.border.color`. The editor hid the mismatch by moving the
+		// stray class into the card's custom className on first open, so it
+		// never showed as invalid, but the fixtures recorded it and trunk,
+		// which now ignores an empty slug, disagreed. Applying save()'s rule
+		// here gives the same markup on every WordPress version.
+		if ( ! self::has_border_color_value( $attributes ) ) {
+			$support_classes = array_values( array_diff( $support_classes, array( 'has-border-color' ) ) );
+		}
 
 		// Anchor support is the same story: save() writes the `anchor` attribute
 		// as the root `id`. It cannot be read off apply_block_supports() though:
