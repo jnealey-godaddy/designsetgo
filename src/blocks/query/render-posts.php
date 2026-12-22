@@ -583,6 +583,13 @@ if ( ! function_exists( 'designsetgo_query_render_posts' ) ) :
 			$sort_by         = sanitize_key( $parts[0] );
 			$sort_dir        = isset( $parts[1] ) && 'ASC' === strtoupper( $parts[1] ) ? 'ASC' : 'DESC';
 			$allowed_orderby = array( 'date', 'title', 'menu_order', 'rand', 'comment_count', 'meta_value', 'meta_value_num' );
+			// Relevance only means something while a search is active:
+			// WP_Query ignores `orderby=relevance` without `s`, which would
+			// silently fall back to date. Left off the allowlist otherwise, so
+			// the block's own orderBy applies.
+			if ( ! empty( $args['s'] ) ) {
+				$allowed_orderby[] = 'relevance';
+			}
 			$is_meta_sort    = in_array( $sort_by, array( 'meta_value', 'meta_value_num' ), true );
 			// Sort options carry no meta key, so a meta sort needs one from the
 			// block; without it the option can't be honoured and is ignored
