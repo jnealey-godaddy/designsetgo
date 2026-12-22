@@ -34,6 +34,15 @@ export const SCHEMA_TYPES = {
 		},
 		{ value: 'review', label: __('Review', 'designsetgo') },
 	],
+	'designsetgo/card': [
+		NONE,
+		{ value: 'service', label: __('Service', 'designsetgo') },
+		{ value: 'person', label: __('Person', 'designsetgo') },
+	],
+	'designsetgo/comparison-table': [
+		NONE,
+		{ value: 'itemlist', label: __('Item list', 'designsetgo') },
+	],
 };
 
 export const SCHEMA_BLOCKS = Object.keys(SCHEMA_TYPES);

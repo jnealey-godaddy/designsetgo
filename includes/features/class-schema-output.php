@@ -11,6 +11,7 @@ defined( 'ABSPATH' ) || exit;
 
 require_once DESIGNSETGO_PATH . 'includes/features/schema-builders.php';
 require_once DESIGNSETGO_PATH . 'includes/features/schema-builders-rating.php';
+require_once DESIGNSETGO_PATH . 'includes/features/schema-builders-content.php';
 
 /**
  * Collects opted-in blocks from the current post and prints one JSON-LD graph.
@@ -56,13 +57,20 @@ class SchemaOutput {
 	 * @var array<string, array<string, string>>
 	 */
 	private const BUILDERS = array(
-		'designsetgo/accordion'   => array(
+		'designsetgo/accordion'        => array(
 			'faq'   => 'designsetgo_schema_build_faq',
 			'howto' => 'designsetgo_schema_build_howto',
 		),
-		'designsetgo/star-rating' => array(
+		'designsetgo/star-rating'      => array(
 			'aggregate-rating' => 'designsetgo_schema_build_aggregate_rating',
 			'review'           => 'designsetgo_schema_build_review',
+		),
+		'designsetgo/card'             => array(
+			'service' => 'designsetgo_schema_build_card_service',
+			'person'  => 'designsetgo_schema_build_card_person',
+		),
+		'designsetgo/comparison-table' => array(
+			'itemlist' => 'designsetgo_schema_build_comparison_itemlist',
 		),
 	);
 
