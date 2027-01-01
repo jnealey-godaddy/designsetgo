@@ -163,6 +163,27 @@ class DesignSetGo_Query_Render_Posts_Test extends WP_UnitTestCase {
 		$this->assertSame( 'date', $args['orderby'] );
 	}
 
+	public function test_relevance_sort_applies_while_searching() {
+		$this->load_helpers();
+		$atts = designsetgo_query_defaults( array( 'postType' => 'post', 'orderBy' => 'meta_value', 'orderByMetaKey' => 'price' ) );
+
+		$args = designsetgo_query_build_posts_args( $atts, array( 'page' => 1, 'params' => array( 'q' => 'tea', 'sort' => 'relevance' ) ) );
+
+		$this->assertSame( 'tea', $args['s'] );
+		$this->assertSame( 'relevance', $args['orderby'] );
+		$this->assertArrayNotHasKey( 'meta_key', $args );
+	}
+
+	public function test_relevance_sort_is_ignored_without_a_search() {
+		$this->load_helpers();
+		$atts = designsetgo_query_defaults( array( 'postType' => 'post', 'orderBy' => 'title', 'order' => 'ASC' ) );
+
+		$args = designsetgo_query_build_posts_args( $atts, array( 'page' => 1, 'params' => array( 'sort' => 'relevance' ) ) );
+
+		$this->assertSame( 'title', $args['orderby'], 'Falls back to the block orderBy rather than WP_Query\'s silent date order.' );
+		$this->assertSame( 'ASC', $args['order'] );
+	}
+
 	public function test_random_order_is_seeded_so_pages_do_not_repeat() {
 		$this->load_helpers();
 		$atts = designsetgo_query_defaults( array( 'postType' => 'post', 'orderBy' => 'rand' ) );
