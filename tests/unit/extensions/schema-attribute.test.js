@@ -55,14 +55,27 @@ describe('schema attribute', () => {
 
 	it('only registers blocks that have a matching server-side builder', () => {
 		// A control offering a type with no builder behind it is a no-op that
-		// looks like a feature. comparison-table and card were in the original
-		// plan for Review, but neither block holds rating data, so neither is
-		// listed here until a builder exists — star-rating is here precisely
-		// because it does, and ships one.
+		// looks like a feature. Card and Comparison Table are listed because
+		// each has a builder (Service / Person and ItemList). They offer no
+		// Review: neither block holds rating data.
 		expect(SCHEMA_BLOCKS).toEqual([
 			'designsetgo/accordion',
 			'designsetgo/star-rating',
+			'designsetgo/card',
+			'designsetgo/comparison-table',
 		]);
+	});
+
+	it('offers exactly none, service and person for the card', () => {
+		const values = SCHEMA_TYPES['designsetgo/card'].map((t) => t.value);
+		expect(values).toEqual(['none', 'service', 'person']);
+	});
+
+	it('offers exactly none and itemlist for the comparison table', () => {
+		const values = SCHEMA_TYPES['designsetgo/comparison-table'].map(
+			(t) => t.value
+		);
+		expect(values).toEqual(['none', 'itemlist']);
 	});
 
 	it('leaves existing attributes untouched', () => {
