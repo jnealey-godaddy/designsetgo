@@ -69,11 +69,11 @@ if ( ! function_exists( 'designsetgo_render_breadcrumbs' ) ) {
 					<li class="<?php echo esc_attr( 'dsgo-breadcrumbs__item' . ( ! empty( $item['is_current'] ) ? ' dsgo-breadcrumbs__item--current' : '' ) ); ?>">
 						<?php if ( ! empty( $item['url'] ) && ( empty( $item['is_current'] ) || ! empty( $attributes['linkCurrent'] ) ) ) : ?>
 							<a href="<?php echo esc_url( $item['url'] ); ?>" class="dsgo-breadcrumbs__link"<?php echo ! empty( $item['is_current'] ) ? ' aria-current="page"' : ''; ?>>
-								<?php echo esc_html( $item['title'] ); ?>
+								<?php echo esc_html( designsetgo_encode_shortcode_brackets( $item['title'] ) ); ?>
 							</a>
 						<?php else : ?>
 							<span class="dsgo-breadcrumbs__text" aria-current="page">
-								<?php echo esc_html( $item['title'] ); ?>
+								<?php echo esc_html( designsetgo_encode_shortcode_brackets( $item['title'] ) ); ?>
 							</span>
 						<?php endif; ?>
 					</li>
@@ -104,7 +104,7 @@ if ( ! function_exists( 'designsetgo_render_breadcrumbs_schema' ) ) {
 	function designsetgo_render_breadcrumbs_schema( array $trail, $block ) {
 		$post_id = isset( $block->context['postId'] ) ? (int) $block->context['postId'] : 0;
 
-		if ( did_action( 'designsetgo_breadcrumbs_schema_printed' ) ) {
+		if ( is_search() || did_action( 'designsetgo_breadcrumbs_schema_printed' ) ) {
 			return;
 		}
 

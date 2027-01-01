@@ -240,10 +240,11 @@ if ( ! function_exists( 'designsetgo_query_owned_request_params' ) ) :
 	 * exactly as in $_GET (slashed, unsanitized), so each caller unslashes
 	 * and sanitizes as it needs.
 	 *
-	 * @param string $query_id Sanitized queryId.
+	 * @param string        $query_id Sanitized queryId.
+	 * @param string[]|null $allowed Optional allowlist of bare parameters.
 	 * @return array<string, array{value: mixed, key: string, scoped: bool}>
 	 */
-	function designsetgo_query_owned_request_params( $query_id ) {
+	function designsetgo_query_owned_request_params( $query_id, $allowed = null ) {
 		$owned = array();
 		foreach ( (array) $_GET as $raw_key => $raw_value ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			$key = sanitize_key( (string) $raw_key );
@@ -251,6 +252,9 @@ if ( ! function_exists( 'designsetgo_query_owned_request_params' ) ) :
 				continue;
 			}
 			list( $bare, $scope ) = designsetgo_query_split_param_key( $key, $query_id );
+			if ( null !== $allowed && ! in_array( $bare, $allowed, true ) ) {
+				continue;
+			}
 			if ( '' !== $scope && $scope !== $query_id ) {
 				continue;
 			}
@@ -306,6 +310,37 @@ if ( ! function_exists( 'designsetgo_query_current_page' ) ) :
 			$page = max( 1, absint( get_query_var( 'page' ) ) );
 		}
 		return $page;
+	}
+
+endif;
+
+if ( ! function_exists( 'designsetgo_query_filter_params' ) ) :
+
+	/**
+	 * Collect the filter controls for this Query, including grouped controls.
+	 * A nested Query provides its own controls and must not affect its parent.
+	 *
+	 * @param array $children Parsed inner blocks.
+	 * @return string[] Bare names accepted by the active filter strip.
+	 */
+	function designsetgo_query_filter_params( array $children ) {
+		$params = array();
+		foreach ( $children as $child ) {
+			$name = $child['blockName'] ?? '';
+			if ( 'designsetgo/query' === $name ) {
+				continue;
+			}
+			if ( 'designsetgo/query-filter' === $name ) {
+				$attrs = $child['attrs'] ?? array();
+				$kind  = $attrs['filterKind'] ?? 'checkbox';
+				if ( in_array( $kind, array( 'checkbox', 'select', 'search', 'sort' ), true ) ) {
+					$params[] = sanitize_key( $attrs['paramName'] ?? 'filter_category' );
+				}
+			} elseif ( ! empty( $child['innerBlocks'] ) ) {
+				$params = array_merge( $params, designsetgo_query_filter_params( $child['innerBlocks'] ) );
+			}
+		}
+		return $params;
 	}
 
 endif;

@@ -964,6 +964,7 @@ if ( ! function_exists( 'designsetgo_query_render_container' ) ) :
 				'designsetgo/queryId'       => $query_id,
 				'designsetgo/querySource'   => $source,
 				'designsetgo/queryPostType' => (string) ( $attributes['postType'] ?? 'post' ),
+				'designsetgo/queryFilterParams' => designsetgo_query_filter_params( $parsed_children ),
 				// Lets a sibling narrow itself to what this query can actually
 				// return — query-filter uses it so it never offers a term the
 				// taxQuery has already excluded.
