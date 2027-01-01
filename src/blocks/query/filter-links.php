@@ -45,7 +45,7 @@ if ( ! function_exists( 'designsetgo_query_preserved_inputs' ) ) :
 			if ( in_array( sanitize_key( $key ), $skip, true ) ) {
 				continue;
 			}
-			$name = is_array( $value ) ? $key . '[]' : $key;
+			$name = designsetgo_encode_shortcode_brackets( $key ) . ( is_array( $value ) ? '[]' : '' );
 			foreach ( (array) $value as $item ) {
 				if ( is_array( $item ) ) {
 					continue; // Nested arrays aren't DSGo params; don't guess.
@@ -53,7 +53,7 @@ if ( ! function_exists( 'designsetgo_query_preserved_inputs' ) ) :
 				$html .= sprintf(
 					'<input type="hidden" name="%1$s" value="%2$s" />',
 					esc_attr( $name ),
-					esc_attr( (string) $item )
+					esc_attr( designsetgo_encode_shortcode_brackets( (string) $item ) )
 				);
 			}
 		}
@@ -193,17 +193,15 @@ if ( ! function_exists( 'designsetgo_query_filter_render_active' ) ) :
 	 * value removed for this Query only, as a no-JS fallback; with JS,
 	 * view.js recomputes the removal from the live URL.
 	 *
-	 * @param string $wrapper  Pre-computed wrapper attributes string.
-	 * @param string $label    Optional visible label.
-	 * @param string $query_id Sanitized queryId this filter belongs to.
+	 * @param string   $wrapper  Pre-computed wrapper attributes string.
+	 * @param string   $label    Optional visible label.
+	 * @param string   $query_id Sanitized queryId this filter belongs to.
+	 * @param string[] $params Configured filter names for this Query.
 	 */
-	function designsetgo_query_filter_render_active( $wrapper, $label, $query_id = '' ) {
+	function designsetgo_query_filter_render_active( $wrapper, $label, $query_id = '', array $params = array() ) {
 		$active = array();
-		foreach ( designsetgo_query_owned_request_params( $query_id ) as $bare => $entry ) {
+		foreach ( designsetgo_query_owned_request_params( $query_id, array_merge( array( 'q', 'sort' ), $params ) ) as $bare => $entry ) {
 			$bare = (string) $bare;
-			if ( 0 !== strpos( $bare, 'filter_' ) && 'q' !== $bare && 'sort' !== $bare ) {
-				continue;
-			}
 			foreach ( (array) wp_unslash( $entry['value'] ) as $val ) {
 				if ( is_array( $val ) ) {
 					continue;
@@ -245,19 +243,20 @@ if ( ! function_exists( 'designsetgo_query_filter_render_active' ) ) :
 			$dimension   = 'q' === $p['bare']
 				? __( 'search', 'designsetgo' )
 				: str_replace( array( 'filter_', '_' ), array( '', ' ' ), $p['bare'] );
+			$display     = designsetgo_encode_shortcode_brackets( $p['value'] );
 			$chips_html .= sprintf(
 				'<a href="%1$s" role="button" class="dsgo-query-filter__chip" data-wp-on--click="actions.removeActiveFilter" data-dsgo-filter-key="%2$s" data-dsgo-filter-param="%3$s" data-dsgo-filter-value="%4$s">%5$s<span aria-hidden="true"> &times;</span><span class="screen-reader-text">%6$s</span></a>',
 				esc_url( designsetgo_query_build_url( $base, $next ) ),
-				esc_attr( $p['key'] ),
+				esc_attr( designsetgo_encode_shortcode_brackets( $p['key'] ) ),
 				esc_attr( $p['bare'] ),
-				esc_attr( $p['value'] ),
-				esc_html( $p['value'] ),
+				esc_attr( $display ),
+				esc_html( $display ),
 				esc_html(
 					sprintf(
 						/* translators: 1: filter dimension name (e.g. "category"), 2: filter value (e.g. "photography") */
 						__( 'Remove %1$s: %2$s', 'designsetgo' ),
 						$dimension,
-						$p['value']
+						$display
 					)
 				)
 			);

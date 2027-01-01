@@ -158,7 +158,7 @@ if ( ! function_exists( 'designsetgo_query_filter_render_search' ) ) :
 			$wrapper, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_block_wrapper_attributes() output + appended data-wp-context JSON (sanitized values + wp_json_encode with JSON_HEX_APOS).
 			$label ? '<label for="' . esc_attr( $input_id ) . '" class="dsgo-query-filter__label">' . esc_html( $label ) . '</label>' : '',
 			esc_attr( $field['name'] ),
-			esc_attr( $current ),
+			esc_attr( designsetgo_encode_shortcode_brackets( $current ) ),
 			esc_attr( $placeholder ? $placeholder : __( 'Search…', 'designsetgo' ) ),
 			esc_html__( 'Search', 'designsetgo' ),
 			esc_attr( $input_id ),
@@ -622,7 +622,12 @@ switch ( $designsetgo_filter_kind ) {
 		designsetgo_query_filter_render_select( $designsetgo_filter_wrapper, $designsetgo_filter_param, $designsetgo_filter_label, $designsetgo_filter_taxonomy, $designsetgo_counts_enabled, $designsetgo_active_filters_by_key, $designsetgo_query_post_type, $designsetgo_term_include, $designsetgo_term_exclude, $designsetgo_query_id );
 		break;
 	case 'active':
-		designsetgo_query_filter_render_active( $designsetgo_filter_wrapper, $designsetgo_filter_label, $designsetgo_query_id );
+		designsetgo_query_filter_render_active(
+			$designsetgo_filter_wrapper,
+			$designsetgo_filter_label,
+			$designsetgo_query_id,
+			$block->context['designsetgo/queryFilterParams'] ?? array()
+		);
 		break;
 	case 'reset':
 		designsetgo_query_filter_render_reset( $designsetgo_filter_wrapper, $designsetgo_filter_label, $designsetgo_query_id );

@@ -38,6 +38,7 @@ class Form_No_JS_Refill {
 		$processor = new \WP_HTML_Tag_Processor( $html );
 		$select    = '';
 		$textareas = array();
+		$markers   = array();
 		while ( $processor->next_tag( array( 'tag_closers' => 'visit' ) ) ) {
 			$tag = $processor->get_tag();
 			if ( $processor->is_tag_closer() ) {
@@ -60,11 +61,27 @@ class Form_No_JS_Refill {
 					$own = $processor->get_attribute( 'value' );
 					$processor->set_attribute( 'checked', isset( $values[ $name ] ) && ( is_string( $own ) ? $own : 'on' ) === $values[ $name ] );
 				} elseif ( isset( $values[ $name ] ) && ! in_array( $type, array( 'hidden', 'password', 'file', 'submit', 'button', 'image', 'reset' ), true ) ) {
-					$processor->set_attribute( 'value', $values[ $name ] );
+					// The tag processor escapes ampersands, so insert the bracket
+					// entities only after it has serialized the attribute.
+					$value = $values[ $name ];
+					if ( false !== strpbrk( $value, '[]' ) ) {
+						if ( ! $markers ) {
+							$markers = array(
+								'[' => wp_generate_uuid4(),
+								']' => wp_generate_uuid4(),
+							);
+						}
+						$value = strtr( $value, $markers );
+					}
+					$processor->set_attribute( 'value', $value );
 				}
 			}
 		}
-		return self::fill_textareas( $processor->get_updated_html(), $textareas );
+		$html = $processor->get_updated_html();
+		if ( $markers ) {
+			$html = strtr( $html, array_map( 'designsetgo_encode_shortcode_brackets', array_flip( $markers ) ) );
+		}
+		return self::fill_textareas( $html, $textareas );
 	}
 
 	/**
@@ -86,7 +103,7 @@ class Form_No_JS_Refill {
 			static function ( $matches ) use ( $textareas ) {
 				$value = $textareas[ (int) $matches[2] ] ?? '';
 				$lead  = 1 === strspn( $value, "\n\r", 0, 1 ) ? "\n" : '';
-				return $matches[1] . $matches[3] . $lead . esc_textarea( $value ) . $matches[4];
+				return $matches[1] . $matches[3] . $lead . designsetgo_encode_shortcode_brackets( esc_textarea( $value ) ) . $matches[4];
 			},
 			$html
 		);
