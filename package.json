@@ -134,7 +134,7 @@
     "@babel/runtime": "^7.26.10",
     "webpack-dev-server": "^6.0.0",
     "glob": "^10.0.0",
-    "js-yaml": "^4.3.2",
+    "js-yaml": "^4.3.3",
     "@babel/core": "^7.29.7",
     "http-proxy-middleware": "^2.0.12",
     "adm-zip": "^0.6.1",
